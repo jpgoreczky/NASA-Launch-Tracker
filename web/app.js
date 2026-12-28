@@ -1,24 +1,41 @@
-async function showLaunches() {
-  const response = await fetch("/launches");
-  const launches = await response.json();
+function formatDate(net, precision) {
+    const date = new Date(net);
+    const exactPrecisions = ["Second", "Minute", "Hour", null];
 
-  const list = document.getElementById("launches");
+    // Exact times are shown in Florida time
+    if (exactPrecisions.includes(precision)) {
+        return date.toLocaleString("en-US", { timeZone: "America/New_York" });
+    }
 
-  for (const launch of launches) {
+    // Rough dates are saved as midnight UTC, so they stay in UTC
+    if (precision === "Day") {
+        return date.toLocaleDateString("en-US", {
+            month: "long", day: "numeric", year: "numeric", timeZone: "UTC",
+        });
+    }
+
+    if (precision === "Month") {
+        return date.toLocaleDateString("en-US", {
+            month: "long", year: "numeric", timeZone: "UTC",
+        });
+    }
+
+    // Anything else, such as "Quarter 1 2027"
+    return `${precision} ${date.getUTCFullYear()}`;
+}
+
+function makeCard(launch) {
     const card = document.createElement("li");
 
     const title = document.createElement("h2");
     title.textContent = launch.name;
     card.appendChild(title);
 
-    const risk = document.createElement("p");
-    if (launch.scrub_risk === null) {
-        risk.textContent = "Too early to score";
-    } else {
-        risk.textContent = `Scrub Risk: ${launch.scrub_risk}`;
-    }
-    card.appendChild(risk);
+    const date = document.createElement("p");
+    date.textContent = formatDate(launch.net, launch.net_precision);
+    card.appendChild(date);
 
+    // The pad can be missing for launches that aren't fully planned
     const pad = document.createElement("p");
     if (launch.pad === null) {
         pad.textContent = "Pad unknown";
@@ -27,7 +44,25 @@ async function showLaunches() {
     }
     card.appendChild(pad);
 
-    list.appendChild(card);
+    // Check for null, not just false, because 0 is a real score
+    const risk = document.createElement("p");
+    if (launch.scrub_risk === null) {
+        risk.textContent = "Too early to score";
+    } else {
+        risk.textContent = `Scrub risk: ${launch.scrub_risk}`;
+    }
+    card.appendChild(risk);
+
+    return card;
+}
+
+async function showLaunches() {
+    const response = await fetch("/launches");
+    const launches = await response.json();
+
+    const list = document.getElementById("launches");
+    for (const launch of launches) {
+        list.appendChild(makeCard(launch));
     }
 }
 
