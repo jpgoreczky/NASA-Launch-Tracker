@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 import oracledb
 import os
 from dotenv import load_dotenv
@@ -9,10 +10,6 @@ load_dotenv()
 DSN = "localhost:1521/FREEPDB1"
 
 app = FastAPI()
-
-@app.get("/")
-def read_root():
-    return {"Hello": "World"}
 
 @app.get("/launches")
 def read_launches():
@@ -77,4 +74,8 @@ def read_schedule_changes(launch_id: str):
     for old_net, new_net, old_precision, changed_at in cursor.fetchall():
         schedule_changes.append({"old_net": old_net.replace(tzinfo=timezone.utc), "new_net": new_net.replace(tzinfo=timezone.utc), "old_precision": old_precision, "changed_at": changed_at.replace(tzinfo=timezone.utc)})
     connection.close()
-    return schedule_changes    
+    return schedule_changes  
+
+
+# Serve the web page from the web folder. Keep this last, or it blocks the routes above.
+app.mount("/", StaticFiles(directory="web", html=True))
