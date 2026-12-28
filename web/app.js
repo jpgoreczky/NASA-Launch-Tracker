@@ -53,6 +53,15 @@ function makeCard(launch) {
     }
     card.appendChild(risk);
 
+    // Launches more than 7 days away have no forecast yet
+    const weather = document.createElement("p");
+    if (launch.summary === null) {
+        weather.textContent = "No forecast yet";
+    } else {
+        weather.textContent = `${launch.summary}, ${launch.precip_pct}% rain, ${launch.wind_mph} mph wind`;
+    }
+    card.appendChild(weather);
+
     return card;
 }
 
