@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 import oracledb
 import os
 from dotenv import load_dotenv
@@ -38,9 +38,43 @@ def read_launches():
     )
 
     launches = []
-    for launch_id, name, provider, pad, net, net_precision, status, scrub_risk, precip_pct, wind_mph, summary  in cursor.fetchall():
+    for launch_id, name, provider, pad, net, net_precision, status, scrub_risk, precip_pct, wind_mph, summary in cursor.fetchall():
         launches.append({"launch_id": launch_id, "name": name, "provider": provider, "pad": pad, "net": net.replace(tzinfo=timezone.utc), "net_precision": net_precision, "status": status, "scrub_risk": scrub_risk, "precip_pct": precip_pct, "wind_mph": wind_mph, "summary": summary})
 
     connection.close()
     return launches
 
+@app.get("/launches/{launch_id}/changes")
+def read_schedule_changes(launch_id: str):
+    connection = oracledb.connect(
+            user=os.getenv("ORACLE_USER"),
+            password=os.getenv("APP_USER_PASSWORD"),
+            dsn=DSN,
+        )
+    
+    cursor = connection.cursor()
+
+    cursor.execute(
+        "SELECT 1 FROM launches WHERE launch_id = :launch_id",
+        {"launch_id": launch_id}
+    )
+
+    if cursor.fetchone() is None:
+        connection.close()
+        raise HTTPException(status_code=404, detail="Launch not found")
+    
+
+    cursor.execute(
+        "SELECT old_net, new_net, old_precision, changed_at " \
+        "FROM schedule_changes " \
+        "WHERE launch_id = :launch_id " \
+        "ORDER BY changed_at",
+        {"launch_id": launch_id},
+    )
+
+
+    schedule_changes = []
+    for old_net, new_net, old_precision, changed_at in cursor.fetchall():
+        schedule_changes.append({"old_net": old_net.replace(tzinfo=timezone.utc), "new_net": new_net.replace(tzinfo=timezone.utc), "old_precision": old_precision, "changed_at": changed_at.replace(tzinfo=timezone.utc)})
+    connection.close()
+    return schedule_changes    
