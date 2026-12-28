@@ -11,23 +11,37 @@ LAUNCHES_URL = "https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=100"
 LAUNCHES_FILE = "launches.json"
 DSN = "localhost:1521/FREEPDB1"
 
-INSERT_LAUNCH = """
-    INSERT INTO launches (
-        launch_id, name, provider, pad, latitude, longitude,
-        net, net_precision, status
-    )
-    VALUES (
-        :launch_id,
-        :name,
-        :provider,
-        :pad,
-        :latitude,
-        :longitude,
-        TO_TIMESTAMP_TZ(:net, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'),
-        :net_precision,
-        :status
-    )
-"""
+MERGE_LAUNCH = """
+    MERGE INTO launches l
+    USING (SELECT :launch_id as launch_id FROM dual) new
+    ON (l.launch_id = new.launch_id)
+    WHEN MATCHED THEN
+        UPDATE SET 
+            l.name = :name, 
+            l.provider = :provider, 
+            l.pad = :pad, 
+            l.latitude = :latitude, 
+            l.longitude = :longitude, 
+            l.net = TO_TIMESTAMP_TZ(:net, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'), 
+            l.net_precision = :net_precision, 
+            l.status = :status
+    WHEN NOT MATCHED THEN
+        INSERT (
+            launch_id, name, provider, pad, latitude, longitude,
+            net, net_precision, status
+        )
+        VALUES (
+            :launch_id,
+            :name,
+            :provider,
+            :pad,
+            :latitude,
+            :longitude,
+            TO_TIMESTAMP_TZ(:net, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'),
+            :net_precision,
+            :status
+        )
+""" 
 
 
 def download_launches():
@@ -75,9 +89,9 @@ def main():
                 "net_precision": launch["net_precision"]["name"],
                 "status": launch["status"]["name"],
             }
-            cursor.execute(INSERT_LAUNCH, values)
+            cursor.execute(MERGE_LAUNCH, values)
             print(f"saved {values['name']}")
-            break  # Only save one launch while testing
+            # break  # Only save one launch while testing
 
     connection.commit()
     connection.close()
