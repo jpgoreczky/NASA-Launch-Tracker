@@ -1,10 +1,33 @@
 import json
 import os
 
+import oracledb
 import requests
+from dotenv import load_dotenv
+
+load_dotenv()
 
 LAUNCHES_URL = "https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=100"
 LAUNCHES_FILE = "launches.json"
+DSN = "localhost:1521/FREEPDB1"
+
+INSERT_LAUNCH = """
+    INSERT INTO launches (
+        launch_id, name, provider, pad, latitude, longitude,
+        net, net_precision, status
+    )
+    VALUES (
+        :launch_id,
+        :name,
+        :provider,
+        :pad,
+        :latitude,
+        :longitude,
+        TO_TIMESTAMP_TZ(:net, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'),
+        :net_precision,
+        :status
+    )
+"""
 
 
 def download_launches():
@@ -29,24 +52,35 @@ def main():
     with open(LAUNCHES_FILE, "r") as file:
         data = json.load(file)
 
+    connection = oracledb.connect(
+        user=os.getenv("ORACLE_USER"),
+        password=os.getenv("APP_USER_PASSWORD"),
+        dsn=DSN,
+    )
+    cursor = connection.cursor()
+
     for launch in data["results"]:
         location = launch["pad"]["location"]["name"]
 
         if "Cape Canaveral" in location or "Kennedy" in location:
-            launch_id = launch["id"]
-            name = launch["name"]
-            provider = launch["launch_service_provider"]["name"]
-            pad = launch["pad"]["name"]
-            latitude = launch["pad"]["latitude"]
-            longitude = launch["pad"]["longitude"]
-            net = launch["net"]
-            net_precision = launch["net_precision"]["name"]
-            status = launch["status"]["name"]
+            values = {
+                "launch_id": launch["id"],
+                "name": launch["name"],
+                "provider": launch["launch_service_provider"]["name"],
+                "pad": launch["pad"]["name"],
+                "latitude": launch["pad"]["latitude"],
+                "longitude": launch["pad"]["longitude"],
+                # Oracle needs the time zone as +00:00 instead of Z
+                "net": launch["net"].replace("Z", "+00:00"),
+                "net_precision": launch["net_precision"]["name"],
+                "status": launch["status"]["name"],
+            }
+            cursor.execute(INSERT_LAUNCH, values)
+            print(f"saved {values['name']}")
+            break  # Only save one launch while testing
 
-            print(
-                launch_id, name, provider, pad, latitude, longitude,
-                net, net_precision, status
-            )
+    connection.commit()
+    connection.close()
 
 
 if __name__ == "__main__":
