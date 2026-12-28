@@ -25,13 +25,21 @@ def read_launches():
     cursor = connection.cursor()
 
     cursor.execute("""
-    SELECT launch_id, name, provider, pad, net, net_precision, status, launch_pkg.scrub_risk(launch_id) FROM launches WHERE net >= SYSTIMESTAMP ORDER BY net
+    SELECT l.launch_id, l.name, l.provider, l.pad, l.net, l.net_precision, l.status, launch_pkg.scrub_risk(l.launch_id), w.precip_pct, w.wind_mph, w.summary 
+    FROM launches l
+    LEFT JOIN weather_forecasts w
+        ON w.launch_id = l.launch_id
+        AND w.fetched_at = (
+            SELECT MAX(fetched_at) FROM weather_forecasts WHERE launch_id = l.launch_id
+        )
+    WHERE net >= SYSTIMESTAMP 
+    ORDER BY net
     """
     )
 
     launches = []
-    for launch_id, name, provider, pad, net, net_precision, status, scrub_risk  in cursor.fetchall():
-        launches.append({"launch_id": launch_id, "name": name, "provider": provider, "pad": pad, "net": net.replace(tzinfo=timezone.utc), "net_precision": net_precision, "status": status, "scrub_risk": scrub_risk})
+    for launch_id, name, provider, pad, net, net_precision, status, scrub_risk, precip_pct, wind_mph, summary  in cursor.fetchall():
+        launches.append({"launch_id": launch_id, "name": name, "provider": provider, "pad": pad, "net": net.replace(tzinfo=timezone.utc), "net_precision": net_precision, "status": status, "scrub_risk": scrub_risk, "precip_pct": precip_pct, "wind_mph": wind_mph, "summary": summary})
 
     connection.close()
     return launches
