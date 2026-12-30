@@ -1,6 +1,7 @@
+const exactPrecisions = ["Second", "Minute", "Hour", null];
+
 function formatDate(net, precision) {
     const date = new Date(net);
-    const exactPrecisions = ["Second", "Minute", "Hour", null];
 
     // Exact times are shown in Florida time
     if (exactPrecisions.includes(precision)) {
@@ -43,10 +44,12 @@ function makeCard(launch) {
     date.textContent = formatDate(launch.net, launch.net_precision);
     card.appendChild(date);
 
-    const countdown = document.createElement("p");
-    countdown.textContent = formatCountdown(launch.net);
-    card.appendChild(countdown);
-
+    if (exactPrecisions.includes(launch.precision)) {
+        const countdown = document.createElement("p");
+        countdown.textContent = formatCountdown(launch.net);
+        card.appendChild(countdown);
+    }
+    
     // The pad can be missing for launches that aren't fully planned
     const pad = document.createElement("p");
     if (launch.pad === null) {
@@ -83,7 +86,7 @@ async function showLaunches() {
     try{
         const response = await fetch("/launches");
         if (!response.ok) {
-            throw new error (`Server error ${response.status}`);
+            throw new Error (`Server error ${response.status}`);
         }
 
         const launches = await response.json();
@@ -97,4 +100,38 @@ async function showLaunches() {
     }
 }
 
+async function showDelays() {
+    const chart = document.getElementById("delays");
+
+    try{
+        const response = await fetch("/delays");
+        if (!response.ok) {
+            throw new Error (`Server error ${response.status}`);
+        }
+
+        const delays = await response.json();
+
+        if (delays.length === 0) {
+            chart.textContent = "No delays yet";
+            return;
+        }
+        const most = delays[0].times_moved;
+        
+        for (const delay of delays) {
+        const label = document.createElement("p");
+        label.textContent = `${delay.name}: ${delay.times_moved}`;
+        chart.appendChild(label);
+
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        bar.style.width = `${(delay.times_moved / most) * 100}%`;
+        chart.appendChild(bar);
+        }
+    } catch(error) {
+        console.error(error);
+        chart.textContent = "Couldn't load the delays. Try again soon.";
+    }
+}
+
 showLaunches();
+showDelays();
