@@ -1,4 +1,3 @@
-import json
 import os
 
 import oracledb
@@ -8,22 +7,22 @@ from dotenv import load_dotenv
 load_dotenv()
 
 LAUNCHES_URL = "https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=100"
-LAUNCHES_FILE = "launches.json"
 DSN = "localhost:1521/FREEPDB1"
 
+# Update the launch if it's already saved, otherwise add it
 MERGE_LAUNCH = """
     MERGE INTO launches l
-    USING (SELECT :launch_id as launch_id FROM dual) new
+    USING (SELECT :launch_id AS launch_id FROM dual) new
     ON (l.launch_id = new.launch_id)
     WHEN MATCHED THEN
-        UPDATE SET 
-            l.name = :name, 
-            l.provider = :provider, 
-            l.pad = :pad, 
-            l.latitude = :latitude, 
-            l.longitude = :longitude, 
-            l.net = TO_TIMESTAMP_TZ(:net, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'), 
-            l.net_precision = :net_precision, 
+        UPDATE SET
+            l.name = :name,
+            l.provider = :provider,
+            l.pad = :pad,
+            l.latitude = :latitude,
+            l.longitude = :longitude,
+            l.net = TO_TIMESTAMP_TZ(:net, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'),
+            l.net_precision = :net_precision,
             l.status = :status
     WHEN NOT MATCHED THEN
         INSERT (
@@ -41,30 +40,23 @@ MERGE_LAUNCH = """
             :net_precision,
             :status
         )
-""" 
+"""
 
 
 def download_launches():
-    response = requests.get(LAUNCHES_URL)
+    response = requests.get(LAUNCHES_URL, timeout=30)
 
     if response.status_code != 200:
         print(f"failed to retrieve launches {response.status_code}")
-        return
+        return None
 
-    with open(LAUNCHES_FILE, "w") as file:
-        json.dump(response.json(), file, indent=2)
+    return response.json()
 
 
 def main():
-    # Use the saved file while testing, since the API allows 15 requests an hour
-    if not os.path.exists(LAUNCHES_FILE):
-        download_launches()
-
-    if not os.path.exists(LAUNCHES_FILE):
+    data = download_launches()
+    if data is None:
         return
-
-    with open(LAUNCHES_FILE, "r") as file:
-        data = json.load(file)
 
     connection = oracledb.connect(
         user=os.getenv("ORACLE_USER"),
@@ -91,7 +83,6 @@ def main():
             }
             cursor.execute(MERGE_LAUNCH, values)
             print(f"saved {values['name']}")
-            # break  # Only save one launch while testing
 
     connection.commit()
     connection.close()

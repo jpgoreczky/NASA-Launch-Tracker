@@ -36,7 +36,7 @@ INSERT_WEATHER = """
 
 def get_weather(latitude, longitude):
     url = f"{WEATHER_URL}{latitude},{longitude}"
-    response = requests.get(url, headers=HEADERS)
+    response = requests.get(url, headers=HEADERS, timeout=30)
 
     if response.status_code != 200:
         print(f"failed to retrieve forecast URL {response.status_code}")
@@ -46,7 +46,7 @@ def get_weather(latitude, longitude):
 
 
 def get_hourly_forecast(url):
-    response = requests.get(url, headers=HEADERS)
+    response = requests.get(url, headers=HEADERS, timeout=30)
 
     if response.status_code != 200:
         print(f"failed to retrieve forecast {response.status_code}")
