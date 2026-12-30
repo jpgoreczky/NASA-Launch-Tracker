@@ -1,0 +1,25 @@
+#launches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    padding: 0;
+    list-style: none;
+}
+
+#launches li {
+    padding: 16px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+}
+
+#launches h2 {
+    font-size: 20px;
+}
+
+body {
+    margin: 0;
+    padding: 24px;
+    font-family: system-ui, sans-serif;
+    background: #0b1020;
+    color: #f2f4f8;
+}
