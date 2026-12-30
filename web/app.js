@@ -66,12 +66,22 @@ function makeCard(launch) {
 }
 
 async function showLaunches() {
-    const response = await fetch("/launches");
-    const launches = await response.json();
-
     const list = document.getElementById("launches");
-    for (const launch of launches) {
+
+    try{
+        const response = await fetch("/launches");
+        if (!response.ok) {
+            throw new error (`Server error ${response.status}`);
+        }
+
+        const launches = await response.json();
+        
+        for (const launch of launches) {
         list.appendChild(makeCard(launch));
+        }
+    } catch(error) {
+        console.error(error);
+        list.textContent = "Couldn't load the launches. Try again soon.";
     }
 }
 
