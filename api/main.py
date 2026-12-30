@@ -74,7 +74,35 @@ def read_schedule_changes(launch_id: str):
     for old_net, new_net, old_precision, changed_at in cursor.fetchall():
         schedule_changes.append({"old_net": old_net.replace(tzinfo=timezone.utc), "new_net": new_net.replace(tzinfo=timezone.utc), "old_precision": old_precision, "changed_at": changed_at.replace(tzinfo=timezone.utc)})
     connection.close()
-    return schedule_changes  
+    return schedule_changes 
+
+
+@app.get("/delays")
+def read_delays():
+    connection = oracledb.connect(
+            user=os.getenv("ORACLE_USER"),
+            password=os.getenv("APP_USER_PASSWORD"),
+            dsn=DSN,
+        )
+    
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT l.name, COUNT(*) AS times_moved 
+        FROM schedule_changes s 
+        JOIN launches l ON l.launch_id = s.launch_id 
+        WHERE s.old_precision IN ('Second', 'Minute', 'Hour') 
+        GROUP BY l.name 
+        ORDER BY times_moved DESC;
+    """
+    )
+
+    delays = []
+    for name, times_moved in cursor.fetchall():
+        delays.append({"name": name, "times_moved": times_moved})
+    connection.close()
+    return delays 
+
 
 
 # Serve the web page from the web folder. Keep this last, or it blocks the routes above.
