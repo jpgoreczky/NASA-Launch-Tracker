@@ -24,6 +24,14 @@ function formatDate(net, precision) {
     return `${precision} ${date.getUTCFullYear()}`;
 }
 
+function formatCountdown(net) {
+    const ms = new Date(net) - new Date();
+    const hours = Math.floor(ms / (1000 * 60 * 60));
+    const days = Math.floor(hours / 24);
+
+    return `${days} days, ${hours % 24} hours`;
+}
+
 function makeCard(launch) {
     const card = document.createElement("li");
 
@@ -34,6 +42,10 @@ function makeCard(launch) {
     const date = document.createElement("p");
     date.textContent = formatDate(launch.net, launch.net_precision);
     card.appendChild(date);
+
+    const countdown = document.createElement("p");
+    countdown.textContent = formatCountdown(launch.net);
+    card.appendChild(countdown);
 
     // The pad can be missing for launches that aren't fully planned
     const pad = document.createElement("p");
