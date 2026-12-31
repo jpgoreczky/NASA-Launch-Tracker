@@ -1,4 +1,10 @@
+# Passwords
 .env
-.venv
 
+# Python
+.venv/
+__pycache__/
+
+# Files the scripts make
 launches.json
+loader.log
