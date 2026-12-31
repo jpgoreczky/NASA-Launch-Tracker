@@ -44,7 +44,7 @@ function makeCard(launch) {
     date.textContent = formatDate(launch.net, launch.net_precision);
     card.appendChild(date);
 
-    if (exactPrecisions.includes(launch.precision)) {
+    if (exactPrecisions.includes(launch.net_precision)) {
         const countdown = document.createElement("p");
         countdown.textContent = formatCountdown(launch.net);
         card.appendChild(countdown);

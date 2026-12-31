@@ -93,7 +93,7 @@ def read_delays():
         JOIN launches l ON l.launch_id = s.launch_id 
         WHERE s.old_precision IN ('Second', 'Minute', 'Hour') 
         GROUP BY l.name 
-        ORDER BY times_moved DESC;
+        ORDER BY times_moved DESC
     """
     )
 
