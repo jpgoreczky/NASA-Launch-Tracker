@@ -1,30 +1,97 @@
+:root {
+    --space: #05070a;
+    --panel: #0b0f14;
+    --line: #2a323c;
+    --text: #f4f6f8;
+    --muted: #9aa5b1;
+    --orange: #ff6a2b;
+}
+
+body {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 48px 24px;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: var(--space);
+    color: var(--text);
+}
+
+h1 {
+    margin: 0 0 48px;
+    font-size: clamp(32px, 6vw, 72px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+}
+
+/* Section headings */
+body > h2 {
+    margin: 0 0 16px;
+    font-size: 20px;
+}
+
+/* Delay chart */
+#delays {
+    margin-bottom: 48px;
+    color: var(--muted);
+}
+
+#delays p {
+    margin: 12px 0 6px;
+}
+
+.bar {
+    height: 6px;
+    background: var(--orange);
+}
+
+/* Launch cards */
 #launches {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 16px;
+    gap: 12px;
+    margin: 0;
     padding: 0;
     list-style: none;
 }
 
 #launches li {
-    padding: 16px;
-    border: 1px solid #ccc;
-    border-radius: 8px;
+    padding: 24px;
+    background: var(--panel);
+    border-top: 2px solid var(--line);
+}
+
+/* Launches with an exact time stand out */
+#launches li:has(.countdown) {
+    border-top-color: var(--orange);
 }
 
 #launches h2 {
+    margin: 0 0 16px;
     font-size: 20px;
+    line-height: 1.25;
 }
 
-body {
-    margin: 0;
-    padding: 24px;
-    font-family: system-ui, sans-serif;
-    background: #0b1020;
-    color: #f2f4f8;
+#launches p {
+    margin: 0 0 6px;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--muted);
 }
 
-.bar {
-    height: 20px;
-    background-color: aqua;
+/* The date is always the first line under the name */
+#launches h2 + p {
+    margin-bottom: 16px;
+    color: var(--text);
+}
+
+#launches .countdown {
+    margin-bottom: 16px;
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--orange);
+}
+
+#launches .countdown::before {
+    content: "T− ";
 }

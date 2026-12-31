@@ -46,6 +46,7 @@ function makeCard(launch) {
 
     if (exactPrecisions.includes(launch.net_precision)) {
         const countdown = document.createElement("p");
+        countdown.className = "countdown";
         countdown.textContent = formatCountdown(launch.net);
         card.appendChild(countdown);
     }
