@@ -4,7 +4,7 @@ A web page that shows upcoming rocket launches from Cape Canaveral and Kennedy S
 
 I live in Orlando and built this to learn Oracle and PL/SQL.
 
-![Screenshot of the launch tracker](docs/screenshot.png)
+![Screenshot of the launch tracker](docs/Screenshot.png)
 
 ## How it works
 
